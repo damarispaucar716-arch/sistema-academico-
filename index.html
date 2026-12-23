@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema académico</title>
+<style>
+:root{--fondo:#eef2f0;--hoja:#fff;--tinta:#182b27;--pizarra:#1f4d43;--linea:#c5d3ce;--bien:#17703f;--mal:#a92f3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--pizarra);color:#fff;padding:1.5rem max(1rem,calc((100% - 62rem)/2))}
+h1,h2{font-family:Georgia,serif;margin:0}
+h2{font-size:1.3rem;margin-bottom:.75rem}
+main{max-width:64rem;margin:auto;padding:1rem}
+section{background:var(--hoja);border-top:4px solid var(--pizarra);padding:1.25rem;margin-bottom:1rem}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.9rem}
+label{display:block;font-weight:600}
+input{width:100%;padding:.55rem;font:inherit;border:1px solid var(--linea);border-radius:4px}
+input:focus-visible,button:focus-visible{outline:3px solid #e0a526;outline-offset:1px}
+button{justify-self:start;align-self:end;padding:.6rem 1.2rem;font:inherit;font-weight:600;color:#fff;background:var(--pizarra);border:0;border-radius:4px;cursor:pointer}
+.aviso{padding:.7rem 1rem;background:var(--hoja);border-left:5px solid var(--bien)}
+.aviso.error{border-color:var(--mal)}
+.resumen{display:flex;flex-wrap:wrap;gap:2rem;margin-bottom:1rem}
+.resumen strong{font:1.8rem Georgia,serif;margin-right:.3rem}
+.bien{color:var(--bien)}.mal{color:var(--mal)}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--linea)}
+</style>
+</head>
+<body>
+<header><h1>Sistema académico</h1>Registro de notas y asistencia</header>
+<main>
+  {% if mensaje %}<p class="aviso" role="status">{{ mensaje }}</p>{% endif %}
+  {% if error %}<p class="aviso error" role="alert">{{ error }}</p>{% endif %}
+
+  <section>
+    <h2>Ingresar estudiante</h2>
+    <form method="post">
+      <label>Nombre <input name="nombre" required value="{{ datos.get('nombre','') }}"></label>
+      <label>Apellido <input name="apellido" required value="{{ datos.get('apellido','') }}"></label>
+      <label>Medio ciclo (0 a 10) <input type="number" name="medio" min="0" max="10" step="0.01" required value="{{ datos.get('medio','') }}"></label>
+      <label>Fin de ciclo (0 a 10) <input type="number" name="fin" min="0" max="10" step="0.01" required value="{{ datos.get('fin','') }}"></label>
+      <label>Asistencia (%) <input type="number" name="asistencia" min="0" max="100" step="0.01" required value="{{ datos.get('asistencia','') }}"></label>
+      <label id="caja-rec">Recuperación (0 a 10) <input type="number" name="recuperacion" min="0" max="10" step="0.01" value="{{ datos.get('recuperacion','') }}"></label>
+      <button>Guardar estudiante</button>
+    </form>
+    <p id="pista" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Estudiantes guardados</h2>
+    {% if estudiantes is none %}
+      <p>La lista no está disponible en este momento.</p>
+    {% else %}
+      <div class="resumen">
+        <span><strong>{{ total }}</strong> en total</span>
+        <span class="bien"><strong>{{ aprobados }}</strong> aprobados</span>
+        <span class="mal"><strong>{{ reprobados }}</strong> reprobados</span>
+      </div>
+      <div class="tabla"><table>
+        <tr><th>Nombre</th><th>Apellido</th><th>Medio</th><th>Fin</th><th>Asistencia</th><th>Recuperación</th><th>Promedio final</th><th>Resultado</th></tr>
+        {% for e in estudiantes %}
+        <tr>
+          <td>{{ e[0] }}</td><td>{{ e[1] }}</td><td>{{ '%.7g'|format(e[2]) }}</td><td>{{ '%.7g'|format(e[3]) }}</td><td>{{ '%.7g'|format(e[4]) }}%</td>
+          <td>{{ '—' if e[5] is none else '%.7g'|format(e[5]) }}</td>
+          <td>{{ '—' if e[6] is none else '%.7g'|format(e[6]) }}</td>
+          <td class="{{ 'bien' if e[7] else 'mal' }}">{{ e[8] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">Todavía no hay estudiantes. Ingresa el primero con el formulario.</td></tr>
+        {% endfor %}
+      </table></div>
+    {% endif %}
+  </section>
+</main>
+<script>
+const f = document.querySelector("form"), caja = document.getElementById("caja-rec"),
+      pista = document.getElementById("pista");
+function revisar() {
+  const [m, n, a] = ["medio", "fin", "asistencia"].map(k => f[k].value);
+  const p = (Number(m) + Number(n)) / 2;
+  const necesita = m !== "" && n !== "" && a !== "" && Number(a) >= 75 && p >= 4 && p < 7;
+  caja.hidden = !necesita;
+  f.recuperacion.required = necesita;
+  f.recuperacion.disabled = !necesita;
+  pista.textContent = necesita ? `Promedio ${+p.toFixed(3)}: debe dar la prueba de recuperación.` : "";
+}
+f.addEventListener("input", revisar);
+revisar();
+</script>
+</body>
+</html>
